@@ -1,0 +1,27 @@
+version: "3.9"
+services:
+  pg:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: dev
+      POSTGRES_USER: dev
+      POSTGRES_DB: appdb
+    ports: ["5433:5432"]
+    volumes:
+      - ./initdb:/docker-entrypoint-initdb.d
+
+  chroma:
+    image: chromadb/chroma:latest
+    ports: ["8000:8000"]
+    environment:
+      - IS_PERSISTENT=TRUE
+
+  api:
+    build: ./api
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      DB_URL: postgresql+psycopg://dev:dev@pg:5432/appdb
+      CHROMA_HOST: chroma
+      CHROMA_PORT: 8000
+    depends_on: [pg, chroma]
+    ports: ["9000:9000"]
